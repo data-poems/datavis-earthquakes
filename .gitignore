@@ -9,3 +9,11 @@ SUGGESTIONS.md
 REPO_AUDIT.md
 *_STATUS.md
 .aider*
+
+# Local files
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+*.log

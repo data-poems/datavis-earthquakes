@@ -1,9 +1,8 @@
 # Earthquake Monitor
 
-[![Live Site](https://img.shields.io/badge/live-dr.eamer.dev-c84444?style=flat-square)](https://dr.eamer.dev/datavis/dashboards/earthquakes/)
-[![MIT License](https://img.shields.io/badge/license-MIT-555?style=flat-square)](LICENSE)
+[Live site](https://dr.eamer.dev/datavis/dashboards/earthquakes/)
 
-A full-viewport globe that plots live seismic activity straight from the USGS real-time feed. Every dot is a real earthquake. The map refreshes automatically every five minutes so you never have to touch it.
+A full-viewport globe that plots live seismic activity straight from the USGS real-time feed. Every dot is a real earthquake. The feed refreshes automatically every five minutes.
 
 ![Earthquake Monitor screenshot](earthquakes-social.png)
 
@@ -29,9 +28,11 @@ Switch between three USGS feeds using the buttons in the status bar:
 
 The status bar also shows total event count, the strongest quake in the current window, and the last fetch time.
 
-## Hovering
+## Event details
 
-Mouse over any circle to see a tooltip with location name, magnitude, depth in km, how many hours ago it happened, and lat/lon coordinates.
+Mouse over a circle or use Tab to focus it to see its location, magnitude, depth in km, how many hours ago it happened, and lat/lon coordinates. Each circle also has a text description for screen readers. Press Escape to dismiss the tooltip.
+
+The help button opens a dialog. Tab moves through its controls, and Escape or the close button dismisses it and returns focus to the help button.
 
 ## Data source
 
@@ -43,7 +44,9 @@ https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/2.5_week.geojson
 https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_month.geojson
 ```
 
-If the USGS fetch fails (network issue, CORS problem), the map falls back to a small set of hardcoded sample events so the visualization stays usable offline.
+If a USGS fetch fails, the dashboard retains the last successful data for the selected time window and marks it stale. The event count, maximum magnitude, and fetch time describe that retained data. If that window has no successful fetch yet, the dashboard shows an unavailable state with no events. Cached data lasts only until the page reloads.
+
+Network access is required for D3, TopoJSON, map outlines, and live earthquake data. Map outlines load independently of earthquake data; an outline request failure shows a message while feed loading continues. The dashboard is not an offline map, and earthquake details require D3 to load.
 
 ## Tech
 
@@ -62,14 +65,8 @@ python3 -m http.server 8000
 # then open http://localhost:8000/
 ```
 
-Or just open `index.html` directly in a browser - USGS has permissive CORS headers so the fetch works from `file://` too.
-
-## Author
-
-Luke Steuber - [lukesteuber.com](https://lukesteuber.com) - [@lukesteuber.com](https://bsky.app/profile/lukesteuber.com) on Bluesky
-
 More visualizations at [dr.eamer.dev/datavis](https://dr.eamer.dev/datavis/)
 
 ## License
 
-MIT
+[MIT](LICENSE)
