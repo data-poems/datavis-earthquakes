@@ -114,8 +114,12 @@
         .live-dot {
             width: 6px;
             height: 6px;
-            background: #c44;
+            background: #666;
             border-radius: 50%;
+        }
+
+        .live-dot[data-state="live"] {
+            background: #c44;
             animation: blink 1.5s infinite;
         }
 
@@ -172,25 +176,32 @@
         }
 
         /* Info Modal */
-        .modal-overlay {
-            position: fixed;
-            inset: 0;
+        .modal::backdrop {
             background: rgba(0, 0, 0, 0.8);
-            z-index: 200;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            opacity: 0;
-            pointer-events: none;
-            transition: opacity 0.3s;
         }
 
-        .modal-overlay.visible {
-            opacity: 1;
-            pointer-events: auto;
+        button:focus-visible, a:focus-visible {
+            outline: 2px solid #fff;
+            outline-offset: 4px;
+        }
+
+        #map circle:focus-visible {
+            outline: none;
+            stroke: #fff;
+            stroke-width: 3px;
+        }
+
+        #map-status {
+            color: #aaa;
+            font-size: 12px;
+            max-width: 280px;
+            margin-top: 12px;
         }
 
         .modal {
+            margin: auto;
+            max-height: calc(100% - 32px);
+            overflow: auto;
             background: #111;
             border: 1px solid #333;
             max-width: 400px;
@@ -354,19 +365,20 @@
 </head>
 
 <body>
-    <svg id="map"></svg>
+    <svg id="map" role="group" aria-label="Earthquakes. Tab to each circle for event details."></svg>
 
     <!-- Minimalist Header -->
     <div class="header">
         <div class="title">earthquake monitor</div>
-        <button class="help-btn" onclick="openModal()">?</button>
+        <button class="help-btn" aria-label="How to read the earthquake map" onclick="openModal()">?</button>
+        <p id="map-status" role="status">Loading map outlines...</p>
     </div>
 
     <!-- Compact Status Bar -->
     <div class="status-bar">
         <div class="status-item">
-            <div class="live-dot"></div>
-            <span>usgs live</span>
+            <div class="live-dot" id="live-dot" aria-hidden="true"></div>
+            <span id="feed-status" role="status">usgs loading</span>
         </div>
         <span class="separator">/</span>
         <div class="status-item">
@@ -376,63 +388,61 @@
         <span class="separator">/</span>
         <div class="status-item">
             <span>max</span>
-            <span class="status-val" id="max-mag">0.0</span>
+            <span class="status-val" id="max-mag">--</span>
         </div>
         <span class="separator">/</span>
         <div class="status-item">
             <span id="updated">--:--</span>
         </div>
         <div class="period-btns">
-            <button class="period-btn active" data-period="day">24h</button>
-            <button class="period-btn" data-period="week">7d</button>
-            <button class="period-btn" data-period="month">30d</button>
+            <button class="period-btn active" data-period="day" aria-pressed="true">24h</button>
+            <button class="period-btn" data-period="week" aria-pressed="false">7d</button>
+            <button class="period-btn" data-period="month" aria-pressed="false">30d</button>
         </div>
     </div>
 
     <!-- Info Modal -->
-    <div class="modal-overlay" id="modal">
-        <div class="modal" style="position: relative;">
-            <button class="close-btn" onclick="closeModal()">&times;</button>
-            <div class="modal-title">How to Read</div>
+    <dialog class="modal" id="modal" aria-labelledby="modal-title">
+        <button class="close-btn" aria-label="Close map help" autofocus onclick="closeModal()">&times;</button>
+        <h2 class="modal-title" id="modal-title">How to Read</h2>
 
-            <div class="modal-section">
-                <div class="modal-section-title">Ring Size</div>
-                <p>Larger rings indicate higher magnitude earthquakes.</p>
+        <div class="modal-section">
+            <div class="modal-section-title">Ring Size</div>
+            <p>Larger rings indicate higher magnitude earthquakes.</p>
+        </div>
+
+        <div class="modal-section">
+            <div class="modal-section-title">Color (Depth)</div>
+            <div class="legend-row">
+                <div class="legend-dot" style="background: #c85050;"></div>
+                <span>Shallow (&lt;70 km)</span>
             </div>
-
-            <div class="modal-section">
-                <div class="modal-section-title">Color (Depth)</div>
-                <div class="legend-row">
-                    <div class="legend-dot" style="background: #c85050;"></div>
-                    <span>Shallow (&lt;70 km)</span>
-                </div>
-                <div class="legend-row">
-                    <div class="legend-dot" style="background: #c8a050;"></div>
-                    <span>Intermediate (70-300 km)</span>
-                </div>
-                <div class="legend-row">
-                    <div class="legend-dot" style="background: #5078c8;"></div>
-                    <span>Deep (&gt;300 km)</span>
-                </div>
+            <div class="legend-row">
+                <div class="legend-dot" style="background: #c8a050;"></div>
+                <span>Intermediate (70-300 km)</span>
             </div>
-
-            <div class="modal-section">
-                <div class="modal-section-title">Pulsing Rings</div>
-                <p>Recent earthquakes (within 12 hours) pulse to show they just occurred.</p>
-            </div>
-
-            <div class="modal-links">
-                <a href="https://earthquake.usgs.gov/" target="_blank">USGS Earthquake Data</a>
-                <a href="https://lukesteuber.com" target="_blank">lukesteuber.com</a>
-                <a href="https://dr.eamer.dev/datavis/poems/" target="_blank">more visualizations</a>
+            <div class="legend-row">
+                <div class="legend-dot" style="background: #5078c8;"></div>
+                <span>Deep (&gt;300 km)</span>
             </div>
         </div>
-    </div>
 
-    <div id="tooltip"></div>
+        <div class="modal-section">
+            <div class="modal-section-title">Pulsing Rings</div>
+            <p>Recent earthquakes (within 12 hours) pulse to show they just occurred.</p>
+        </div>
+
+        <div class="modal-links">
+            <a href="https://earthquake.usgs.gov/" target="_blank">USGS Earthquake Data</a>
+            <a href="https://lukesteuber.com" target="_blank">lukesteuber.com</a>
+            <a href="https://dr.eamer.dev/datavis/poems/" target="_blank">more visualizations</a>
+        </div>
+    </dialog>
+
+    <div id="tooltip" aria-hidden="true"></div>
 
     <script>
-        const svg = d3.select("#map");
+        const svg = window.d3 ? d3.select("#map") : null;
         const tooltip = document.getElementById('tooltip');
 
         let width, height, projection, path;
@@ -440,23 +450,29 @@
         let earthquakes = [];
         let currentPeriod = 'day';
 
-        // Modal functions
+        const snapshots = new Map();
+        let latestRequest = 0;
+        const modal = document.getElementById('modal');
+        let previousFocus;
+
         function openModal() {
-            document.getElementById('modal').classList.add('visible');
+            previousFocus = document.activeElement;
+            modal.showModal();
         }
 
         function closeModal() {
-            document.getElementById('modal').classList.remove('visible');
+            modal.close();
         }
 
-        // Close on outside click
-        document.getElementById('modal').addEventListener('click', (e) => {
-            if (e.target === document.getElementById('modal')) closeModal();
+        modal.addEventListener('close', () => previousFocus?.focus());
+        modal.addEventListener('click', (event) => {
+            const bounds = modal.getBoundingClientRect();
+            if (event.target === modal && (event.clientX < bounds.left || event.clientX > bounds.right ||
+                event.clientY < bounds.top || event.clientY > bounds.bottom)) closeModal();
         });
 
-        // Close on Escape
-        document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape') closeModal();
+        document.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape') tooltip.style.opacity = '0';
         });
 
         function getMagColor(mag, depth) {
@@ -480,7 +496,7 @@
             landGroup = svg.append("g");
             quakeGroup = svg.append("g");
 
-            // Load world map
+            // Load outlines independently so their failure cannot block earthquake data.
             d3.json("https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json").then(world => {
                 const countries = topojson.feature(world, world.objects.countries);
 
@@ -491,8 +507,25 @@
                     .attr("class", "land")
                     .attr("d", path);
 
-                fetchEarthquakes();
+                document.getElementById('map-status').textContent = '';
+            }).catch(err => {
+                console.error('Failed to load map outlines:', err);
+                document.getElementById('map-status').textContent = 'Map outlines unavailable. Earthquake feed loading continues.';
             });
+        }
+
+        function updateDisplay(snapshot, status, state) {
+            earthquakes = snapshot ? snapshot.earthquakes : [];
+            document.getElementById('feed-status').textContent = status;
+            document.getElementById('live-dot').dataset.state = state;
+            document.getElementById('count').textContent = earthquakes.length;
+            document.getElementById('max-mag').textContent = earthquakes.length
+                ? Math.max(...earthquakes.map(q => q.mag)).toFixed(1) : '--';
+            document.getElementById('updated').textContent = snapshot
+                ? 'Fetched ' + snapshot.updated.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '--:--';
+            document.getElementById('updated').title = snapshot ? snapshot.updated.toLocaleString() : 'No successful fetch';
+            tooltip.style.opacity = '0';
+            if (quakeGroup) drawQuakes();
         }
 
         async function fetchEarthquakes() {
@@ -502,11 +535,15 @@
                 month: 'https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_month.geojson'
             };
 
+            const period = currentPeriod;
+            const request = ++latestRequest;
+            updateDisplay(snapshots.get(period), 'usgs loading', 'loading');
             try {
-                const response = await fetch(urls[currentPeriod]);
+                const response = await fetch(urls[period]);
+                if (!response.ok) throw new Error(`USGS HTTP ${response.status}`);
                 const data = await response.json();
 
-                earthquakes = data.features.map(f => ({
+                const events = data.features.map(f => ({
                     id: f.id,
                     mag: f.properties.mag,
                     place: f.properties.place,
@@ -516,38 +553,16 @@
                     depth: f.geometry.coordinates[2]
                 })).filter(q => q.mag >= 2.5);
 
-                document.getElementById('count').textContent = earthquakes.length;
-                const maxMag = Math.max(...earthquakes.map(q => q.mag));
-                document.getElementById('max-mag').textContent = maxMag.toFixed(1);
-                document.getElementById('updated').textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-
-                drawQuakes();
+                if (request !== latestRequest) return;
+                const snapshot = { earthquakes: events, updated: new Date() };
+                snapshots.set(period, snapshot);
+                updateDisplay(snapshot, 'usgs live', 'live');
             } catch (err) {
+                if (request !== latestRequest) return;
                 console.error('Failed to fetch earthquakes:', err);
-                earthquakes = generateSampleData();
-                drawQuakes();
+                const snapshot = snapshots.get(period);
+                updateDisplay(snapshot, snapshot ? 'usgs stale: refresh failed' : 'usgs unavailable: no data', 'error');
             }
-        }
-
-        function generateSampleData() {
-            const samples = [
-                { lat: 35.6, lon: 139.7, mag: 4.2, place: 'Near Tokyo, Japan', depth: 35 },
-                { lat: 37.4, lon: -122.1, mag: 3.8, place: 'San Francisco Bay Area', depth: 12 },
-                { lat: -33.4, lon: -70.6, mag: 5.1, place: 'Near Santiago, Chile', depth: 45 },
-                { lat: 38.9, lon: 43.4, mag: 4.5, place: 'Eastern Turkey', depth: 10 },
-                { lat: -6.2, lon: 106.8, mag: 4.8, place: 'Near Jakarta, Indonesia', depth: 55 },
-                { lat: 19.4, lon: -99.1, mag: 3.9, place: 'Near Mexico City', depth: 20 },
-                { lat: 36.2, lon: 28.0, mag: 4.1, place: 'Dodecanese Islands, Greece', depth: 15 },
-                { lat: -4.6, lon: 122.5, mag: 5.5, place: 'Sulawesi, Indonesia', depth: 100 },
-                { lat: 51.5, lon: -178.5, mag: 4.7, place: 'Andreanof Islands, Alaska', depth: 30 },
-                { lat: -22.9, lon: -68.2, mag: 4.3, place: 'Antofagasta, Chile', depth: 110 },
-            ];
-
-            return samples.map((s, i) => ({
-                id: `sample-${i}`,
-                ...s,
-                time: Date.now() - Math.random() * 24 * 60 * 60 * 1000
-            }));
         }
 
         function drawQuakes() {
@@ -587,6 +602,11 @@
                     .attr("stroke", "rgba(255,255,255,0.2)")
                     .attr("stroke-width", 1)
                     .datum(quake)
+                    .attr("tabindex", 0)
+                    .attr("role", "img")
+                    .attr("aria-label", `Magnitude ${quake.mag.toFixed(1)}, ${quake.place}. Depth ${quake.depth.toFixed(0)} kilometers. ${new Date(quake.time).toLocaleString()}. Coordinates ${quake.lat.toFixed(2)}, ${quake.lon.toFixed(2)}.`)
+                    .on("focus", function (event, d) { showTooltip(event, d); })
+                    .on("blur", function () { tooltip.style.opacity = '0'; })
                     .on("mouseenter", function (event, d) {
                         d3.select(this).attr("stroke", "#fff").attr("stroke-width", 2);
                         showTooltip(event, d);
@@ -611,29 +631,50 @@
 
         function showTooltip(event, quake) {
             const timeAgo = Math.round((Date.now() - quake.time) / (1000 * 60 * 60));
-            tooltip.innerHTML = `
-        <h3>M${quake.mag.toFixed(1)} Earthquake</h3>
-        <div class="row"><span>Location</span><span class="val">${quake.place}</span></div>
-        <div class="row"><span>Depth</span><span class="val">${quake.depth.toFixed(0)} km</span></div>
-        <div class="row"><span>Time</span><span class="val">${timeAgo}h ago</span></div>
-        <div class="row"><span>Coordinates</span><span class="val">${quake.lat.toFixed(2)}, ${quake.lon.toFixed(2)}</span></div>
-    `;
+            const heading = document.createElement('h3');
+            heading.textContent = `M${quake.mag.toFixed(1)} Earthquake`;
+            tooltip.replaceChildren(heading);
+            const rows = [
+                ['Location', quake.place],
+                ['Depth', `${quake.depth.toFixed(0)} km`],
+                ['Time', `${timeAgo}h ago`],
+                ['Coordinates', `${quake.lat.toFixed(2)}, ${quake.lon.toFixed(2)}`]
+            ];
+            rows.forEach(([label, value]) => {
+                const row = document.createElement('div');
+                row.className = 'row';
+                const name = document.createElement('span');
+                name.textContent = label;
+                const detail = document.createElement('span');
+                detail.className = 'val';
+                detail.textContent = value;
+                row.append(name, detail);
+                tooltip.append(row);
+            });
             tooltip.style.opacity = '1';
-            tooltip.style.left = Math.min(event.pageX + 15, window.innerWidth - 200) + 'px';
-            tooltip.style.top = Math.min(event.pageY + 15, window.innerHeight - 150) + 'px';
+            const bounds = event.currentTarget.getBoundingClientRect();
+            const x = event.type === 'focus' ? bounds.right : event.pageX;
+            const y = event.type === 'focus' ? bounds.bottom : event.pageY;
+            tooltip.style.left = Math.max(0, Math.min(x + 15, window.innerWidth - tooltip.offsetWidth)) + 'px';
+            tooltip.style.top = Math.max(0, Math.min(y + 15, window.innerHeight - tooltip.offsetHeight)) + 'px';
         }
 
         // Controls
         document.querySelectorAll('.period-btn').forEach(btn => {
             btn.addEventListener('click', function () {
-                document.querySelectorAll('.period-btn').forEach(b => b.classList.remove('active'));
+                document.querySelectorAll('.period-btn').forEach(b => {
+                    b.classList.remove('active');
+                    b.setAttribute('aria-pressed', 'false');
+                });
                 this.classList.add('active');
+                this.setAttribute('aria-pressed', 'true');
                 currentPeriod = this.dataset.period;
                 fetchEarthquakes();
             });
         });
 
         window.addEventListener('resize', () => {
+            if (!svg) return;
             width = window.innerWidth;
             height = window.innerHeight;
 
@@ -644,7 +685,12 @@
             drawQuakes();
         });
 
-        init();
+        if (svg) {
+            init();
+        } else {
+            document.getElementById('map-status').textContent = 'Map unavailable: D3 could not load. Network access is required.';
+        }
+        fetchEarthquakes();
 
         // Refresh data every 5 minutes
         setInterval(fetchEarthquakes, 5 * 60 * 1000);
